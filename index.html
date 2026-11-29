@@ -2,37 +2,58 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Mini Minecraft 3D</title>
     <style>
-        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; user-select: none; }
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; user-select: none; background: #87ceeb; touch-action: none; }
         #crosshair {
             position: absolute; top: 50%; left: 50%;
-            width: 16px; height: 16px;
+            width: 20px; height: 20px;
             transform: translate(-50%, -50%);
-            pointer-events: none; color: white; font-size: 20px;
-            text-shadow: 1px 1px 2px black;
+            pointer-events: none; color: white; font-size: 22px;
+            text-shadow: 1px 1px 3px black; z-index: 5;
         }
         #ui {
             position: absolute; top: 10px; left: 10px;
             background: rgba(0, 0, 0, 0.5); color: white;
-            padding: 10px 15px; border-radius: 5px; font-size: 14px;
+            padding: 8px 12px; border-radius: 5px; font-size: 13px; z-index: 5;
         }
         #hotbar {
             position: absolute; bottom: 20px; left: 50%;
-            transform: translateX(-50%); display: flex; gap: 10px;
+            transform: translateX(-50%); display: flex; gap: 10px; z-index: 5;
         }
         .slot {
-            width: 50px; height: 50px; border: 3px solid #555;
+            width: 55px; height: 55px; border: 3px solid #444;
             display: flex; align-items: center; justify-content: center;
-            color: white; font-weight: bold; background: rgba(0,0,0,0.6);
+            color: white; font-weight: bold; font-size: 13px;
+            border-radius: 6px; cursor: pointer;
         }
-        .active { border-color: #fff; transform: scale(1.1); }
+        .active { border-color: #fff; transform: scale(1.1); box-shadow: 0 0 10px rgba(255,255,255,0.8); }
         #start-screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7); color: white;
+            background: rgba(0,0,0,0.75); color: white;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; z-index: 10;
+            cursor: pointer; z-index: 20; text-align: center; padding: 20px; box-sizing: border-box;
+        }
+        #play-btn {
+            margin-top: 15px; padding: 12px 30px; font-size: 18px;
+            background: #4caf50; color: white; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold;
+        }
+        #mobile-controls {
+            display: none; position: absolute; bottom: 90px; width: 100%;
+            justify-content: space-between; padding: 0 20px; box-sizing: border-box; z-index: 5;
+            pointer-events: none;
+        }
+        .m-group { display: flex; gap: 10px; pointer-events: auto; }
+        .m-btn {
+            width: 50px; height: 50px; background: rgba(0,0,0,0.5);
+            color: white; border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 50%; font-size: 16px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+        }
+        @media (pointer: coarse) {
+            #mobile-controls { display: flex; }
         }
     </style>
 </head>
@@ -40,211 +61,267 @@
 
     <div id="start-screen">
         <h1>Mini Minecraft 3D</h1>
-        <p>খেলতে স্ক্রিনে ক্লিক করুন</p>
-        <p style="font-size: 13px; color: #ccc;">W A S D: হাঁটা | Space: লাফ | Left Click: ব্লক ভাঙা | Right Click: ব্লক বসানো | 1, 2, 3: ব্লক পরিবর্তন</p>
+        <p id="status-text">গেম লোড হচ্ছে...</p>
+        <button id="play-btn" style="display:none;">খেলুন (Play)</button>
+        <p style="font-size: 13px; color: #ccc; margin-top: 15px;">
+            PC: WASD = হাঁটা | Space = লাফ | Left Click = ভাঙা | Right Click = বসানো<br>
+            Mobile: স্ক্রিন টেনে চারপাশ দেখুন ও নিচের বাটন ব্যবহার করুন
+        </p>
     </div>
 
     <div id="ui">
-        <b>Controls:</b> WASD = Move | Space = Jump<br>
-        Left Click = Break | Right Click = Place | 1-3 = Block
+        <b>Controls:</b> WASD = Move | Space = Jump | 1-3 = Block
     </div>
     <div id="crosshair">+</div>
+    
     <div id="hotbar">
-        <div class="slot active" id="slot-1" style="background-color: #4caf50;">1: ঘাস</div>
-        <div class="slot" id="slot-2" style="background-color: #795548;">2: মাটি</div>
-        <div class="slot" id="slot-3" style="background-color: #9e9e9e;">3: পাথর</div>
+        <div class="slot active" id="slot-1" style="background-color: #4caf50;" onclick="selectSlot(0)">1: ঘাস</div>
+        <div class="slot" id="slot-2" style="background-color: #795548;" onclick="selectSlot(1)">2: মাটি</div>
+        <div class="slot" id="slot-3" style="background-color: #9e9e9e;" onclick="selectSlot(2)">3: পাথর</div>
     </div>
 
-    <script src="https://cloudflare.com"></script>
+    <div id="mobile-controls">
+        <div class="m-group">
+            <button class="m-btn" id="btn-left">◀</button>
+            <button class="m-btn" id="btn-up">▲</button>
+            <button class="m-btn" id="btn-down">▼</button>
+            <button class="m-btn" id="btn-right">▶</button>
+        </div>
+        <div class="m-group">
+            <button class="m-btn" id="btn-jump">Jump</button>
+            <button class="m-btn" id="btn-break" style="background:rgba(200,0,0,0.6);">ভাঙুন</button>
+            <button class="m-btn" id="btn-place" style="background:rgba(0,150,0,0.6);">বসান</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com"></script>
     <script>
-        // সিন, ক্যামেরা এবং রেন্ডারার সেটআপ
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb); // আকাশের রঙ
-        scene.fog = new THREE.Fog(0x87ceeb, 10, 60);
-
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.body.appendChild(renderer.domElement);
-
-        // আলো (Lighting)
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-        scene.add(ambientLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight.position.set(20, 40, 20);
-        scene.add(dirLight);
-
-        // ব্লকের টেক্সচার ও মেটেরিয়াল
-        const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-        const materials = [
-            new THREE.MeshLambertMaterial({ color: 0x4caf50 }), // 0: ঘাস
-            new THREE.MeshLambertMaterial({ color: 0x795548 }), // 1: মাটি
-            new THREE.MeshLambertMaterial({ color: 0x9e9e9e })  // 2: পাথর
-        ];
-        let selectedBlock = 0;
-
-        // ব্লক সংরক্ষণের অ্যারে
-        const blocks = [];
-
-        function addBlock(x, y, z, type) {
-            const mesh = new THREE.Mesh(boxGeo, materials[type]);
-            mesh.position.set(x, y, z);
-            // বর্ডার লাইন যোগ করা যাতে ব্লকগুলো আলাদা বোঝা যায়
-            const edges = new THREE.EdgesGeometry(boxGeo);
-            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
-            mesh.add(line);
-            scene.add(mesh);
-            blocks.push(mesh);
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cloudflare.com"><\/script>');
         }
+    <script>
+        window.onload = function() {
+            const statusText = document.getElementById('status-text');
+            const playBtn = document.getElementById('play-btn');
 
-        // প্রাথমিক জমি (Terrain) তৈরি
-        const worldSize = 15;
-        for (let x = -worldSize; x <= worldSize; x++) {
-            for (let z = -worldSize; z <= worldSize; z++) {
-                // সামান্য উঁচু-নিচু জমি তৈরি
-                const y = Math.floor(Math.sin(x * 0.2) * Math.cos(z * 0.2) * 2);
-                addBlock(x, y, z, 0); // উপরে ঘাস
-                addBlock(x, y - 1, z, 1); // নিচে মাটি
-                addBlock(x, y - 2, z, 2); // সবার নিচে পাথর
+            if (typeof THREE === 'undefined') {
+                statusText.innerText = "ইন্টারনেট সংযোগের কারণে 3D ইঞ্জিন লোড হয়নি। পেজটি রিফ্রেশ করুন।";
+                statusText.style.color = "#ff6b6b";
+                return;
             }
-        }
 
-        // প্লেয়ার ও ক্যামেরা কন্ট্রোল (Pointer Lock)
-        camera.position.set(0, 5, 5);
-        let pitch = 0, yaw = 0;
-        let isLocked = false;
+            statusText.innerText = "গেম প্রস্তুত!";
+            playBtn.style.display = "inline-block";
 
-        const startScreen = document.getElementById('start-screen');
-        startScreen.addEventListener('click', () => {
-            document.body.requestPointerLock();
-        });
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87ceeb);
+            scene.fog = new THREE.Fog(0x87ceeb, 15, 65);
 
-        document.addEventListener('pointerlockchange', () => {
-            isLocked = document.pointerLockElement === document.body;
-            startScreen.style.display = isLocked ? 'none' : 'flex';
-        });
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
 
-        // মাউস ঘোরানো (Vertical Aim ফিক্স করা)
-        document.addEventListener('mousemove', (e) => {
-            if (!isLocked) return;
-            yaw -= e.movementX * 0.002;
-            pitch -= e.movementY * 0.002;
-            // উপর-নিচে তাকানোর সীমা (যাতে ক্যামেরা উল্টে না যায়)
-            pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
-            
-            const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
-            camera.quaternion.setFromEuler(euler);
-        });
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(20, 40, 20);
+            scene.add(dirLight);
 
-        // কীবোর্ড ইনপুট
-        const keys = {};
-        document.addEventListener('keydown', (e) => {
-            keys[e.code] = true;
-            if (e.key === '1') selectSlot(0);
-            if (e.key === '2') selectSlot(1);
-            if (e.key === '3') selectSlot(2);
-        });
-        document.addEventListener('keyup', (e) => keys[e.code] = false);
+            const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+            const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+            const lineMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 });
 
-        function selectSlot(index) {
-            selectedBlock = index;
-            document.querySelectorAll('.slot').forEach((el, i) => {
-                el.classList.toggle('active', i === index);
-            });
-        }
+            const materials = [
+                new THREE.MeshLambertMaterial({ color: 0x4caf50 }),
+                new THREE.MeshLambertMaterial({ color: 0x795548 }),
+                new THREE.MeshLambertMaterial({ color: 0x9e9e9e })
+            ];
+            let selectedBlock = 0;
+            const blocks = [];
 
-        // ব্লক ভাঙা ও বসানো (Raycasting)
-        const raycaster = new THREE.Raycaster();
-        raycaster.far = 6; // সর্বোচ্চ ৬ ব্লক দূর পর্যন্ত কাজ করবে
+            function addBlock(x, y, z, type) {
+                const mesh = new THREE.Mesh(boxGeo, materials[type]);
+                mesh.position.set(x, y, z);
+                const line = new THREE.LineSegments(edgesGeo, lineMat);
+                mesh.add(line);
+                scene.add(mesh);
+                blocks.push(mesh);
+            }
 
-        window.addEventListener('mousedown', (e) => {
-            if (!isLocked) return;
-            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-            const intersects = raycaster.intersectObjects(blocks);
-
-            if (intersects.length > 0) {
-                const hit = intersects[0];
-                if (e.button === 0) {
-                    // Left Click: ব্লক ভাঙা
-                    scene.remove(hit.object);
-                    const index = blocks.indexOf(hit.object);
-                    if (index > -1) blocks.splice(index, 1);
-                } else if (e.button === 2) {
-                    // Right Click: ব্লক বসানো
-                    const pos = hit.object.position.clone().add(hit.face.normal);
-                    addBlock(pos.x, pos.y, pos.z, selectedBlock);
+            const worldSize = 14;
+            for (let x = -worldSize; x <= worldSize; x++) {
+                for (let z = -worldSize; z <= worldSize; z++) {
+                    const y = Math.floor(Math.sin(x * 0.25) * Math.cos(z * 0.25) * 2);
+                    addBlock(x, y, z, 0);
+                    addBlock(x, y - 1, z, 1);
                 }
             }
-        });
 
-        // Right-click মেনু বন্ধ রাখা
-        window.addEventListener('contextmenu', e => e.preventDefault());
+            camera.position.set(0, 5, 5);
+            let pitch = 0, yaw = 0;
+            let gameStarted = false;
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const startScreen = document.getElementById('start-screen');
+            
+            playBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                gameStarted = true;
+                startScreen.style.display = 'none';
+                if (!isMobile && document.body.requestPointerLock) {
+                    document.body.requestPointerLock();
+                }
+            });
 
-        // ফিজিক্স ও মুভমেন্ট ভেরিয়েবল
-        let velocityY = 0;
-        let canJump = false;
-        const playerHeight = 1.7;
+            document.addEventListener('pointerlockchange', () => {
+                if (!isMobile) {
+                    const locked = document.pointerLockElement === document.body;
+                    gameStarted = locked;
+                    startScreen.style.display = locked ? 'none' : 'flex';
+                }
+            });
 
-        // গেম লুপ (Animation Loop)
-        const clock = new THREE.Clock();
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = Math.min(clock.getDelta(), 0.1);
+            document.addEventListener('mousemove', (e) => {
+                if (!gameStarted || isMobile) return;
+                yaw -= e.movementX * 0.0025;
+                pitch -= e.movementY * 0.0025;
+                pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+                camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+            });
 
-            if (isLocked) {
-                const speed = 6 * delta;
-                const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-                const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+            let lastTouchX = 0, lastTouchY = 0;
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                lastTouchX = e.touches.clientX;
+                lastTouchY = e.touches.clientY;
+            });
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (!gameStarted) return;
+                const dx = e.touches.clientX - lastTouchX;
+                const dy = e.touches.clientY - lastTouchY;
+                yaw -= dx * 0.005;
+                pitch -= dy * 0.005;
+                pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+                camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+                lastTouchX = e.touches.clientX;
+                lastTouchY = e.touches.clientY;
+            });
 
-                if (keys['KeyW']) camera.position.addScaledVector(forward, speed);
-                if (keys['KeyS']) camera.position.addScaledVector(forward, -speed);
-                if (keys['KeyA']) camera.position.addScaledVector(right, -speed);
-                if (keys['KeyD']) camera.position.addScaledVector(right, speed);
+            const keys = {};
+            document.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                if (e.key === '1') window.selectSlot(0);
+                if (e.key === '2') window.selectSlot(1);
+                if (e.key === '3') window.selectSlot(2);
+            });
+            document.addEventListener('keyup', (e) => keys[e.code] = false);
 
-                // গ্র্যাভিটি ও লাফ (Jump)
-                velocityY -= 20 * delta;
-                camera.position.y += velocityY * delta;
+            window.selectSlot = function(index) {
+                selectedBlock = index;
+                document.querySelectorAll('.slot').forEach((el, i) => {
+                    el.classList.toggle('active', i === index);
+                });
+            };
 
-                // মাটির সাথে সংঘর্ষ (Simple Ground Collision)
-                let groundY = -50;
-                for (let b of blocks) {
-                    if (Math.abs(b.position.x - camera.position.x) < 0.6 &&
-                        Math.abs(b.position.z - camera.position.z) < 0.6) {
-                        if (b.position.y + 0.5 <= camera.position.y - playerHeight + 0.5) {
-                            groundY = Math.max(groundY, b.position.y + 0.5);
+            function bindMobileBtn(id, code) {
+                const btn = document.getElementById(id);
+                btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+                btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+            }
+            bindMobileBtn('btn-up', 'KeyW');
+            bindMobileBtn('btn-down', 'KeyS');
+            bindMobileBtn('btn-left', 'KeyA');
+            bindMobileBtn('btn-right', 'KeyD');
+            bindMobileBtn('btn-jump', 'Space');
+
+            const raycaster = new THREE.Raycaster();
+            raycaster.far = 7;
+
+            function handleBlockAction(action) {
+                if (!gameStarted) return;
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                const intersects = raycaster.intersectObjects(blocks);
+                if (intersects.length > 0) {
+                    const hit = intersects;
+                    if (action === 'break') {
+                        scene.remove(hit.object);
+                        const idx = blocks.indexOf(hit.object);
+                        if (idx > -1) blocks.splice(idx, 1);
+                    } else if (action === 'place') {
+                        const pos = hit.object.position.clone().add(hit.face.normal);
+                        addBlock(pos.x, pos.y, pos.z, selectedBlock);
+                    }
+                }
+            }
+
+            window.addEventListener('mousedown', (e) => {
+                if (isMobile) return;
+                if (e.button === 0) handleBlockAction('break');
+                if (e.button === 2) handleBlockAction('place');
+            });
+            document.getElementById('btn-break').addEventListener('touchstart', (e) => { e.preventDefault(); handleBlockAction('break'); });
+            document.getElementById('btn-place').addEventListener('touchstart', (e) => { e.preventDefault(); handleBlockAction('place'); });
+            window.addEventListener('contextmenu', e => e.preventDefault());
+
+            let velocityY = 0;
+            let canJump = false;
+            const playerHeight = 1.7;
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const delta = Math.min(clock.getDelta(), 0.1);
+
+                if (gameStarted) {
+                    const speed = 6 * delta;
+                    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+                    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+                    if (keys['KeyW']) camera.position.addScaledVector(forward, speed);
+                    if (keys['KeyS']) camera.position.addScaledVector(forward, -speed);
+                    if (keys['KeyA']) camera.position.addScaledVector(right, -speed);
+                    if (keys['KeyD']) camera.position.addScaledVector(right, speed);
+
+                    velocityY -= 20 * delta;
+                    camera.position.y += velocityY * delta;
+
+                    let groundY = -50;
+                    for (let b of blocks) {
+                        if (Math.abs(b.position.x - camera.position.x) < 0.6 &&
+                            Math.abs(b.position.z - camera.position.z) < 0.6) {
+                            if (b.position.y + 0.5 <= camera.position.y - playerHeight + 0.5) {
+                                groundY = Math.max(groundY, b.position.y + 0.5);
+                            }
                         }
+                    }
+
+                    if (camera.position.y - playerHeight <= groundY) {
+                        camera.position.y = groundY + playerHeight;
+                        velocityY = 0;
+                        canJump = true;
+                    }
+
+                    if (keys['Space'] && canJump) {
+                        velocityY = 8;
+                        canJump = false;
+                    }
+
+                    if (camera.position.y < -20) {
+                        camera.position.set(0, 8, 0);
+                        velocityY = 0;
                     }
                 }
 
-                if (camera.position.y - playerHeight <= groundY) {
-                    camera.position.y = groundY + playerHeight;
-                    velocityY = 0;
-                    canJump = true;
-                }
-
-                if (keys['Space'] && canJump) {
-                    velocityY = 8;
-                    canJump = false;
-                }
-
-                // নিচে পড়ে গেলে রিসেট
-                if (camera.position.y < -20) {
-                    camera.position.set(0, 8, 0);
-                    velocityY = 0;
-                }
+                renderer.render(scene, camera);
             }
 
-            renderer.render(scene, camera);
-        }
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
 
-        // উইন্ডো রিসাইজ হ্যান্ডেল
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        animate();
+            animate();
+        };
     </script>
 </body>
 </html>
+
