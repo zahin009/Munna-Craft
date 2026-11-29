@@ -178,7 +178,7 @@
         bindBtn('btn-up', 'w'); bindBtn('btn-down', 's');
         bindBtn('btn-left', 'a'); bindBtn('btn-right', 'd');
         bindBtn('btn-jump', ' ');
-        function getTarget() {
+                function getTarget() {
             const cosP = Math.cos(player.pitch);
             const dx = Math.sin(player.yaw) * cosP;
             const dy = -Math.sin(player.pitch);
@@ -195,12 +195,37 @@
             return null;
         }
 
+        // প্লেয়ার কোনো ব্লকের সাথে ধাক্কা খাচ্ছে কিনা তা চেক করার ফাংশন
+        function checkCollision(nx, ny, nz) {
+            const r = 0.3; // প্লেয়ারের শরীরের প্রস্থ
+            const h = 1.75; // প্লেয়ারের উচ্চতা
+            const minX = Math.floor(nx - r), maxX = Math.floor(nx + r);
+            const minY = Math.floor(ny + 0.05), maxY = Math.floor(ny + h);
+            const minZ = Math.floor(nz - r), maxZ = Math.floor(nz + r);
+
+            for (let x = minX; x <= maxX; x++) {
+                for (let y = minY; y <= maxY; y++) {
+                    for (let z = minZ; z <= maxZ; z++) {
+                        if (hasBlock(x, y, z)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         function actBlock(mode) {
             if (!started) return;
             const target = getTarget();
             if (!target) return;
-            if (mode === 'break') delBlock(target.hit.x, target.hit.y, target.hit.z);
-            if (mode === 'place' && target.prev) setBlock(target.prev.x, target.prev.y, target.prev.z, selectedBlock);
+            if (mode === 'break') {
+                delBlock(target.hit.x, target.hit.y, target.hit.z);
+            } else if (mode === 'place' && target.prev) {
+                setBlock(target.prev.x, target.prev.y, target.prev.z, selectedBlock);
+                // ব্লকটি প্লেয়ারের শরীরের ভেতরে বসলে তা বাতিল হবে
+                if (checkCollision(player.x, player.y, player.z)) {
+                    delBlock(target.prev.x, target.prev.y, target.prev.z);
+                }
+            }
         }
 
         window.addEventListener('mousedown', e => {
@@ -262,22 +287,31 @@
 
                 const len = Math.hypot(mx, mz);
                 if (len > 0) {
-                    player.x += (mx / len) * speed;
-                    player.z += (mz / len) * speed;
+                    const stepX = (mx / len) * speed;
+                    const stepZ = (mz / len) * speed;
+                    // X এবং Z অক্ষে আলাদাভাবে বাধা চেক করে সামনে আগাবে
+                    if (!checkCollision(player.x + stepX, player.y, player.z)) player.x += stepX;
+                    if (!checkCollision(player.x, player.y, player.z + stepZ)) player.z += stepZ;
                 }
 
+                // গ্র্যাভিটি ও লাফ (Y-Axis Collision)
                 player.vy -= 0.014;
-                player.y += player.vy;
-
-                const bx = Math.floor(player.x), bz = Math.floor(player.z);
-                let ground = -20;
-                for (let y = 15; y >= -15; y--) {
-                    if (hasBlock(bx, y, bz) && y + 1 <= player.y + 0.35) { ground = y + 1; break; }
+                if (checkCollision(player.x, player.y + player.vy, player.z)) {
+                    if (player.vy < 0) {
+                        player.grounded = true;
+                        player.y = Math.floor(player.y + player.vy) + 1;
+                    }
+                    player.vy = 0;
+                } else {
+                    player.y += player.vy;
+                    player.grounded = false;
                 }
-                if (player.y <= ground) { player.y = ground; player.vy = 0; player.grounded = true; }
-                else player.grounded = false;
 
-                if (keys[' '] && player.grounded) player.vy = 0.24;
+                if (keys[' '] && player.grounded) {
+                    player.vy = 0.25;
+                    player.grounded = false;
+                }
+
                 if (player.y < -15) { player.x = 0.5; player.y = 4; player.z = 4.5; player.vy = 0; }
             }
 
