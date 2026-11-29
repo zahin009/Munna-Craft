@@ -8,49 +8,40 @@
         body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; user-select: none; background: #87ceeb; touch-action: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
         #crosshair {
-            position: absolute; top: 50%; left: 50%;
-            width: 20px; height: 20px; transform: translate(-50%, -50%);
-            pointer-events: none; color: white; font-size: 24px;
-            text-shadow: 1px 1px 3px black; z-index: 5;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: white; font-size: 24px; pointer-events: none; text-shadow: 1px 1px 2px #000; z-index: 5;
         }
         #ui {
-            position: absolute; top: 10px; left: 10px;
-            background: rgba(0, 0, 0, 0.6); color: white;
-            padding: 8px 12px; border-radius: 5px; font-size: 13px; z-index: 5;
+            position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.6);
+            color: white; padding: 8px 12px; border-radius: 5px; font-size: 13px; z-index: 5;
         }
         #hotbar {
-            position: absolute; bottom: 20px; left: 50%;
-            transform: translateX(-50%); display: flex; gap: 10px; z-index: 5;
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 10px; z-index: 5;
         }
         .slot {
-            width: 55px; height: 55px; border: 3px solid #333;
+            width: 55px; height: 55px; border: 3px solid #333; border-radius: 6px;
             display: flex; align-items: center; justify-content: center;
-            color: white; font-weight: bold; font-size: 13px;
-            border-radius: 6px; cursor: pointer;
+            color: white; font-weight: bold; font-size: 13px; cursor: pointer;
         }
         .active { border-color: #fff; transform: scale(1.1); box-shadow: 0 0 10px #fff; }
         #start-screen {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.8); color: white;
+            position: absolute; inset: 0; background: rgba(0,0,0,0.8); color: white;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            z-index: 20; text-align: center; padding: 20px; box-sizing: border-box;
+            z-index: 20; text-align: center; padding: 20px;
         }
         #play-btn {
-            margin-top: 15px; padding: 14px 35px; font-size: 20px;
-            background: #4caf50; color: white; border: none; border-radius: 8px;
-            cursor: pointer; font-weight: bold;
+            margin-top: 15px; padding: 14px 35px; font-size: 20px; background: #4caf50;
+            color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;
         }
         #mobile-controls {
             display: none; position: absolute; bottom: 90px; width: 100%;
-            justify-content: space-between; padding: 0 20px; box-sizing: border-box; z-index: 5;
-            pointer-events: none;
+            justify-content: space-between; padding: 0 20px; box-sizing: border-box; z-index: 5; pointer-events: none;
         }
         .m-group { display: flex; gap: 10px; pointer-events: auto; }
         .m-btn {
-            width: 50px; height: 50px; background: rgba(0,0,0,0.6);
-            color: white; border: 2px solid rgba(255,255,255,0.6);
-            border-radius: 50%; font-size: 16px; font-weight: bold;
-            display: flex; align-items: center; justify-content: center;
+            width: 50px; height: 50px; background: rgba(0,0,0,0.6); color: white;
+            border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; font-size: 15px; font-weight: bold;
         }
         @media (pointer: coarse) { #mobile-controls { display: flex; } }
     </style>
@@ -59,11 +50,11 @@
 
     <div id="start-screen">
         <h1>Munna Craft</h1>
-        <p>নিচের বাটনে ক্লিক করে খেলা শুরু করুন</p>
+        <p>খেলা শুরু করতে নিচের বাটনে ক্লিক করুন</p>
         <button id="play-btn" onclick="startGame()">খেলুন (Play)</button>
         <p style="font-size: 13px; color: #ccc; margin-top: 15px;">
             PC: WASD = হাঁটা | Space = লাফ | Left Click = ভাঙা | Right Click = বসানো<br>
-            Mobile: স্ক্রিন টেনে চারপাশ দেখুন ও নিচের বাটন ব্যবহার করুন
+            Mobile: স্ক্রিন টেনে চারপাশ দেখুন ও বাটন চাপুন
         </p>
     </div>
 
@@ -71,9 +62,9 @@
     <div id="crosshair">+</div>
     
     <div id="hotbar">
-        <div class="slot active" id="slot-0" style="background-color: #4caf50;" onclick="selectSlot(0)">1: ঘাস</div>
-        <div class="slot" id="slot-1" style="background-color: #795548;" onclick="selectSlot(1)">2: মাটি</div>
-        <div class="slot" id="slot-2" style="background-color: #9e9e9e;" onclick="selectSlot(2)">3: পাথর</div>
+        <div class="slot active" id="slot-0" style="background: #4caf50;" onclick="selectSlot(0)">1: ঘাস</div>
+        <div class="slot" id="slot-1" style="background: #795548;" onclick="selectSlot(1)">2: মাটি</div>
+        <div class="slot" id="slot-2" style="background: #9e9e9e;" onclick="selectSlot(2)">3: পাথর</div>
     </div>
 
     <div id="mobile-controls">
@@ -103,63 +94,51 @@
         window.addEventListener('resize', resize);
         resize();
 
-        // নিজস্ব 3D Voxel ইঞ্জিন (কোনো এক্সটার্নাল ফাইল ছাড়াই চলবে)
         const blocks = new Map();
-        const blockColors = [
-            { top: '#5dbb63', side: '#439647', dark: '#327335' }, // 0: ঘাস
-            { top: '#8d6e63', side: '#6d4c41', dark: '#4e342e' }, // 1: মাটি
-            { top: '#bdbdbd', side: '#9e9e9e', dark: '#757575' }  // 2: পাথর
+        const colors = [
+            { top: '#5dbb63', side: '#439647', dark: '#327335' },
+            { top: '#8d6e63', side: '#6d4c41', dark: '#4e342e' },
+            { top: '#bdbdbd', side: '#9e9e9e', dark: '#757575' }
         ];
         let selectedBlock = 0;
 
-        function setBlock(x, y, z, type) {
-            blocks.set(`${x},${y},${z}`, { x, y, z, type });
-        }
-        function removeBlock(x, y, z) {
-            blocks.delete(`${x},${y},${z}`);
-        }
-        function hasBlock(x, y, z) {
-            return blocks.has(`${x},${y},${z}`);
-        }
+        const setBlock = (x, y, z, t) => blocks.set(`${x},${y},${z}`, { x, y, z, t });
+        const delBlock = (x, y, z) => blocks.delete(`${x},${y},${z}`);
+        const hasBlock = (x, y, z) => blocks.has(`${x},${y},${z}`);
 
-        // প্রাথমিক জমি তৈরি
         for (let x = -10; x <= 10; x++) {
             for (let z = -10; z <= 10; z++) {
-                const y = Math.floor(Math.sin(x * 0.3) * Math.cos(z * 0.3) * 1.5);
+                const y = Math.floor(Math.sin(x * 0.3) * Math.cos(z * 0.3) * 1.2);
                 setBlock(x, y, z, 0);
                 setBlock(x, y - 1, z, 1);
             }
         }
 
-        // প্লেয়ার স্টেট
-        const player = { x: 0.5, y: 4, z: 4.5, yaw: 0, pitch: 0.2, vy: 0, onGround: false };
-        let gameStarted = false;
+        const player = { x: 0.5, y: 3, z: 4.5, yaw: 0, pitch: 0.2, vy: 0, grounded: false };
+        let started = false;
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         function startGame() {
-            gameStarted = true;
+            started = true;
             document.getElementById('start-screen').style.display = 'none';
-            if (!isMobile && canvas.requestPointerLock) {
-                canvas.requestPointerLock();
-            }
+            if (!isMobile && canvas.requestPointerLock) canvas.requestPointerLock();
         }
 
         document.addEventListener('pointerlockchange', () => {
             if (!isMobile) {
-                gameStarted = (document.pointerLockElement === canvas);
-                document.getElementById('start-screen').style.display = gameStarted ? 'none' : 'flex';
+                started = (document.pointerLockElement === canvas);
+                document.getElementById('start-screen').style.display = started ? 'none' : 'flex';
             }
         });
 
-        // কন্ট্রোলস
         const keys = {};
         window.addEventListener('keydown', e => {
-            keys[e.code] = true;
+            keys[e.key.toLowerCase()] = true;
             if (e.key === '1') selectSlot(0);
             if (e.key === '2') selectSlot(1);
             if (e.key === '3') selectSlot(2);
         });
-        window.addEventListener('keyup', e => keys[e.code] = false);
+        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
         function selectSlot(i) {
             selectedBlock = i;
@@ -167,35 +146,46 @@
         }
 
         document.addEventListener('mousemove', e => {
-            if (!gameStarted || isMobile) return;
-            player.yaw += e.movementX * 0.003;
-            player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + e.movementY * 0.003));
+            if (!started || isMobile) return;
+            player.yaw += e.movementX * 0.0025;
+            player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + e.movementY * 0.0025));
         });
 
-        let lastTX = 0, lastTY = 0;
-        canvas.addEventListener('touchstart', e => { lastTX = e.touches[0].clientX; lastTY = e.touches[0].clientY; });
+        let lastX = 0, lastY = 0;
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length > 0) {
+                lastX = e.touches.clientX;
+                lastY = e.touches.clientY;
+            }
+        }, { passive: false });
+
         canvas.addEventListener('touchmove', e => {
-            if (!gameStarted) return;
-            player.yaw += (e.touches[0].clientX - lastTX) * 0.006;
-            player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + (e.touches[0].clientY - lastTY) * 0.006));
-            lastTX = e.touches[0].clientX; lastTY = e.touches[0].clientY;
-        });
+            if (!started || e.touches.length === 0) return;
+            e.preventDefault();
+            const dx = e.touches.clientX - lastX;
+            const dy = e.touches.clientY - lastY;
+            player.yaw += dx * 0.005;
+            player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch + dy * 0.005));
+            lastX = e.touches.clientX;
+            lastY = e.touches.clientY;
+        }, { passive: false });
 
-        function bindBtn(id, code) {
-            const b = document.getElementById(id);
-            b.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
-            b.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+        function bindBtn(id, key) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+            btn.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
         }
-        bindBtn('btn-up', 'KeyW'); bindBtn('btn-down', 'KeyS');
-        bindBtn('btn-left', 'KeyA'); bindBtn('btn-right', 'KeyD'); bindBtn('btn-jump', 'Space');
-
-        // ব্লক টার্গেট ও ভাঙা/বসানো (Raycast)
-        function getTargetBlock() {
-            const dx = Math.sin(player.yaw) * Math.cos(player.pitch);
+        bindBtn('btn-up', 'w'); bindBtn('btn-down', 's');
+        bindBtn('btn-left', 'a'); bindBtn('btn-right', 'd');
+        bindBtn('btn-jump', ' ');
+        function getTarget() {
+            const cosP = Math.cos(player.pitch);
+            const dx = Math.sin(player.yaw) * cosP;
             const dy = -Math.sin(player.pitch);
-            const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+            const dz = -Math.cos(player.yaw) * cosP;
             let prev = null;
-            for (let t = 0.5; t < 6; t += 0.1) {
+
+            for (let t = 0.4; t < 6; t += 0.05) {
                 const bx = Math.floor(player.x + dx * t);
                 const by = Math.floor(player.y + 1.5 + dy * t);
                 const bz = Math.floor(player.z + dz * t);
@@ -205,104 +195,118 @@
             return null;
         }
 
-        function blockAction(type) {
-            if (!gameStarted) return;
-            const target = getTargetBlock();
+        function actBlock(mode) {
+            if (!started) return;
+            const target = getTarget();
             if (!target) return;
-            if (type === 'break') removeBlock(target.hit.x, target.hit.y, target.hit.z);
-            if (type === 'place' && target.prev) setBlock(target.prev.x, target.prev.y, target.prev.z, selectedBlock);
+            if (mode === 'break') delBlock(target.hit.x, target.hit.y, target.hit.z);
+            if (mode === 'place' && target.prev) setBlock(target.prev.x, target.prev.y, target.prev.z, selectedBlock);
         }
 
         window.addEventListener('mousedown', e => {
             if (isMobile) return;
-            if (e.button === 0) blockAction('break');
-            if (e.button === 2) blockAction('place');
+            if (e.button === 0) actBlock('break');
+            if (e.button === 2) actBlock('place');
         });
-        document.getElementById('btn-break').addEventListener('touchstart', e => { e.preventDefault(); blockAction('break'); });
-        document.getElementById('btn-place').addEventListener('touchstart', e => { e.preventDefault(); blockAction('place'); });
+        document.getElementById('btn-break').addEventListener('touchstart', e => { e.preventDefault(); actBlock('break'); });
+        document.getElementById('btn-place').addEventListener('touchstart', e => { e.preventDefault(); actBlock('place'); });
         window.addEventListener('contextmenu', e => e.preventDefault());
 
-        // 3D প্রজেকশন ফাংশন
         function project(x, y, z) {
             const dx = x - player.x;
             const dy = y - (player.y + 1.5);
             const dz = z - player.z;
+
             const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
-            const rx = dx * cy - dz * sy;
-            const rz1 = dx * sy + dz * cy;
+            const rx = dx * cy + dz * sy;
+            const forwardDist = dx * sy - dz * cy;
+
             const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
-            const ry = dy * cp + rz1 * sp;
-            const rz = -dy * sp + rz1 * cp;
-            if (rz <= 0.1) return null;
-            const fov = height * 0.8;
-            return { x: width / 2 + (rx / rz) * fov, y: height / 2 - (ry / rz) * fov, z: rz };
+            const ry = dy * cp + forwardDist * sp;
+            const depth = forwardDist * cp - dy * sp;
+
+            if (depth <= 0.1) return null;
+            const fov = height * 0.85;
+            return {
+                x: width / 2 + (rx / depth) * fov,
+                y: height / 2 - (ry / depth) * fov
+            };
         }
 
-        function drawQuad(p1, p2, p3, p4, color) {
+        function quad(p1, p2, p3, p4, col, target) {
             if (!p1 || !p2 || !p3 || !p4) return;
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
             ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
             ctx.closePath();
-            ctx.fillStyle = color;
+            ctx.fillStyle = col;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+            ctx.strokeStyle = target ? '#ffffff' : 'rgba(0,0,0,0.2)';
+            ctx.lineWidth = target ? 2.5 : 1;
             ctx.stroke();
         }
 
-        // গেম লুপ
         function loop() {
             requestAnimationFrame(loop);
 
-            if (gameStarted) {
-                const speed = 0.12;
+            if (started) {
+                const speed = 0.1;
                 const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
                 const rx = Math.cos(player.yaw), rz = Math.sin(player.yaw);
-                if (keys['KeyW']) { player.x += fx * speed; player.z += fz * speed; }
-                if (keys['KeyS']) { player.x -= fx * speed; player.z -= fz * speed; }
-                if (keys['KeyA']) { player.x -= rx * speed; player.z -= rz * speed; }
-                if (keys['KeyD']) { player.x += rx * speed; player.z += rz * speed; }
 
-                player.vy -= 0.015;
+                let mx = 0, mz = 0;
+                if (keys['w']) { mx += fx; mz += fz; }
+                if (keys['s']) { mx -= fx; mz -= fz; }
+                if (keys['a']) { mx -= rx; mz -= rz; }
+                if (keys['d']) { mx += rx; mz += rz; }
+
+                const len = Math.hypot(mx, mz);
+                if (len > 0) {
+                    player.x += (mx / len) * speed;
+                    player.z += (mz / len) * speed;
+                }
+
+                player.vy -= 0.014;
                 player.y += player.vy;
 
                 const bx = Math.floor(player.x), bz = Math.floor(player.z);
                 let ground = -20;
                 for (let y = 15; y >= -15; y--) {
-                    if (hasBlock(bx, y, bz) && y + 1 <= player.y + 0.3) { ground = y + 1; break; }
+                    if (hasBlock(bx, y, bz) && y + 1 <= player.y + 0.35) { ground = y + 1; break; }
                 }
-                if (player.y <= ground) { player.y = ground; player.vy = 0; player.onGround = true; }
-                else { player.onGround = false; }
+                if (player.y <= ground) { player.y = ground; player.vy = 0; player.grounded = true; }
+                else player.grounded = false;
 
-                if (keys['Space'] && player.onGround) { player.vy = 0.25; }
-                if (player.y < -15) { player.x = 0.5; player.y = 5; player.z = 4.5; player.vy = 0; }
+                if (keys[' '] && player.grounded) player.vy = 0.24;
+                if (player.y < -15) { player.x = 0.5; player.y = 4; player.z = 4.5; player.vy = 0; }
             }
 
-            // আকাশ আঁকা
             ctx.fillStyle = '#87ceeb';
             ctx.fillRect(0, 0, width, height);
 
-            // দূরত্ব অনুযায়ী ব্লক সাজানো
-            const visible = [];
+            const target = getTarget();
+            const list = [];
             blocks.forEach(b => {
-                const dist = Math.hypot(b.x + 0.5 - player.x, b.y + 0.5 - player.y, b.z + 0.5 - player.z);
-                if (dist < 18) visible.push({ ...b, dist });
+                const d = Math.hypot(b.x + 0.5 - player.x, b.y + 0.5 - (player.y + 1.5), b.z + 0.5 - player.z);
+                if (d < 16) list.push({ ...b, d });
             });
-            visible.sort((a, b) => b.dist - a.dist);
+            list.sort((a, b) => b.d - a.d);
 
-            // প্রতিটি ব্লকের দৃশ্যমান পাশ আঁকা
-            visible.forEach(b => {
-                const c = blockColors[b.type];
-                const v000 = project(b.x, b.y, b.z), v100 = project(b.x+1, b.y, b.z);
-                const v010 = project(b.x, b.y+1, b.z), v110 = project(b.x+1, b.y+1, b.z);
-                const v001 = project(b.x, b.y, b.z+1), v101 = project(b.x+1, b.y, b.z+1);
-                const v011 = project(b.x, b.y+1, b.z+1), v111 = project(b.x+1, b.y+1, b.z+1);
+            list.forEach(b => {
+                const c = colors[b.t];
+                const isT = target && target.hit.x === b.x && target.hit.y === b.y && target.hit.z === b.z;
+                const p000 = project(b.x, b.y, b.z), p100 = project(b.x+1, b.y, b.z);
+                const p010 = project(b.x, b.y+1, b.z), p110 = project(b.x+1, b.y+1, b.z);
+                const p001 = project(b.x, b.y, b.z+1), p101 = project(b.x+1, b.y, b.z+1);
+                const p011 = project(b.x, b.y+1, b.z+1), p111 = project(b.x+1, b.y+1, b.z+1);
 
-                if (player.y + 1.5 > b.y + 1 && !hasBlock(b.x, b.y+1, b.z)) drawQuad(v010, v110, v111, v011, c.top);
-                if (player.z > b.z + 1 && !hasBlock(b.x, b.y, b.z+1)) drawQuad(v001, v101, v111, v011, c.side);
-                if (player.z < b.z && !hasBlock(b.x, b.y, b.z-1)) drawQuad(v000, v100, v110, v010, c.side);
-                if (player.x > b.x + 1 && !hasBlock(b.x+1, b.y, b.z)) drawQuad(v100, v101, v111, v110, c.dark);
-                if (player.x < b.x && !hasBlock(b.x-1, b.y, b.z)) drawQuad(v000, v001, v011, v010, c.dark);
+                const eyeY = player.y + 1.5;
+                if (eyeY > b.y + 1 && !hasBlock(b.x, b.y+1, b.z)) quad(p010, p110, p111, p011, c.top, isT);
+                if (eyeY < b.y && !hasBlock(b.x, b.y-1, b.z)) quad(p000, p100, p101, p001, c.dark, isT);
+                if (player.z > b.z + 1 && !hasBlock(b.x, b.y, b.z+1)) quad(p001, p101, p111, p011, c.side, isT);
+                if (player.z < b.z && !hasBlock(b.x, b.y, b.z-1)) quad(p000, p100, p110, p010, c.side, isT);
+                if (player.x > b.x + 1 && !hasBlock(b.x+1, b.y, b.z)) quad(p100, p101, p111, p110, c.dark, isT);
+                if (player.x < b.x && !hasBlock(b.x-1, b.y, b.z)) quad(p000, p001, p011, p010, c.dark, isT);
             });
         }
         loop();
