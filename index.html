@@ -227,19 +227,18 @@
         bindBtn('btn-jump', ' ');
 
 
-        function getTarget() {
+                function getTarget() {
             const cosP = Math.cos(player.pitch);
             const dx = Math.sin(player.yaw) * cosP;
             const dy = -Math.sin(player.pitch);
             const dz = -Math.cos(player.yaw) * cosP;
             let prev = null;
 
-            for (let t = 0.4; t < 6.5; t += 0.05) {
+            for (let t = 0.5; t < 6.5; t += 0.05) {
                 const bx = Math.floor(player.x + dx * t);
                 const by = Math.floor(player.y + 1.5 + dy * t);
                 const bz = Math.floor(player.z + dz * t);
                 const blk = getBlock(bx, by, bz);
-                // পানির ব্লক ছাড়া বাকি সব ব্লকে টার্গেট হবে
                 if (blk && blk.t !== 5) return { hit: { x: bx, y: by, z: bz }, prev };
                 prev = { x: bx, y: by, z: bz };
             }
@@ -247,16 +246,15 @@
         }
 
         function checkCollision(nx, ny, nz) {
-            const r = 0.3, h = 1.75;
+            const r = 0.28, h = 1.72;
             const minX = Math.floor(nx - r), maxX = Math.floor(nx + r);
-            const minY = Math.floor(ny + 0.05), maxY = Math.floor(ny + h);
+            const minY = Math.floor(ny + 0.02), maxY = Math.floor(ny + h);
             const minZ = Math.floor(nz - r), maxZ = Math.floor(nz + r);
 
             for (let x = minX; x <= maxX; x++) {
                 for (let y = minY; y <= maxY; y++) {
                     for (let z = minZ; z <= maxZ; z++) {
                         const blk = getBlock(x, y, z);
-                        // পানির (t === 5) ভেতর দিয়ে সাঁতরে যাওয়া যাবে
                         if (blk && blk.t !== 5) return true;
                     }
                 }
@@ -266,7 +264,7 @@
 
         function actBlock(mode) {
             if (!started) return;
-            handSwing = 1.0; // হাত নড়ার অ্যানিমেশন শুরু
+            handSwing = 1.0;
             const target = getTarget();
             if (!target) return;
             if (mode === 'break') {
@@ -288,6 +286,7 @@
         document.getElementById('btn-place').addEventListener('touchstart', e => { e.preventDefault(); actBlock('place'); });
         window.addEventListener('contextmenu', e => e.preventDefault());
 
+        // ক্যামেরার খুব কাছের বিকৃতি ও কাঁপুনি রোধে আপডেট করা প্রজেকশন
         function project(x, y, z) {
             const dx = x - player.x;
             const dy = y - (player.y + 1.5);
@@ -301,12 +300,16 @@
             const ry = dy * cp + forwardDist * sp;
             const depth = forwardDist * cp - dy * sp;
 
-            if (depth <= 0.1) return null;
+            // ০.৩৫-এর চেয়ে কাছে চলে এলে রেন্ডার বাদ দেবে, ফলে স্ক্রিন কাঁপবে না
+            if (depth <= 0.35) return null;
             const fov = height * 0.85;
-            return { x: width / 2 + (rx / depth) * fov, y: height / 2 - (ry / depth) * fov };
+            return {
+                x: Math.round(width / 2 + (rx / depth) * fov),
+                y: Math.round(height / 2 - (ry / depth) * fov)
+            };
         }
 
-        function quad(p1, p2, p3, p4, col, target, isWater) {
+        function quad(p1, p2, p3, p4, col, target, blockType, isTop) {
             if (!p1 || !p2 || !p3 || !p4) return;
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
@@ -314,18 +317,48 @@
             ctx.closePath();
             ctx.fillStyle = col;
             ctx.fill();
-            if (!isWater) {
-                ctx.strokeStyle = target ? '#ffffff' : 'rgba(0,0,0,0.2)';
+
+            if (blockType === 3) {
+                ctx.strokeStyle = 'rgba(78, 42, 12, 0.45)';
+                ctx.lineWidth = 1.5;
+                if (isTop) {
+                    const cx = (p1.x + p2.x + p3.x + p4.x) / 4;
+                    const cy = (p1.y + p2.y + p3.y + p4.y) / 4;
+                    ctx.beginPath();
+                    ctx.moveTo((p1.x + cx)/2, (p1.y + cy)/2);
+                    ctx.lineTo((p2.x + cx)/2, (p2.y + cy)/2);
+                    ctx.lineTo((p3.x + cx)/2, (p3.y + cy)/2);
+                    ctx.lineTo((p4.x + cx)/2, (p4.y + cy)/2);
+                    ctx.closePath();
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo((p1.x + p2.x)/2, (p1.y + p2.y)/2);
+                    ctx.lineTo((p4.x + p3.x)/2, (p4.y + p3.y)/2);
+                    ctx.stroke();
+                }
+            }
+
+            if (blockType === 4) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo((p1.x + p4.x)/2, (p1.y + p4.y)/2);
+                ctx.lineTo((p2.x + p3.x)/2, (p2.y + p3.y)/2);
+                ctx.stroke();
+            }
+
+            if (blockType !== 5) {
+                ctx.strokeStyle = target ? '#ffffff' : 'rgba(0,0,0,0.22)';
                 ctx.lineWidth = target ? 2.5 : 1;
                 ctx.stroke();
             }
         }
 
-        // ক্যারেক্টারের 3D হাত আঁকার ফাংশন
         function drawPlayerHand() {
             const swingOffset = Math.sin(handSwing * Math.PI) * 65;
-            const bobX = Math.cos(walkBob) * 10;
-            const bobY = Math.abs(Math.sin(walkBob)) * 10;
+            const bobX = Math.cos(walkBob) * 8;
+            const bobY = Math.abs(Math.sin(walkBob)) * 8;
 
             const hx = width - 190 + bobX - swingOffset * 0.6;
             const hy = height - 150 + bobY + swingOffset;
@@ -334,23 +367,18 @@
             ctx.translate(hx, hy);
             ctx.rotate(-0.35 - Math.sin(handSwing * Math.PI) * 0.45);
 
-            // হাতের চামড়ার অংশ (3D বক্স স্টাইল)
             ctx.fillStyle = '#e0ac69';
             ctx.fillRect(0, 0, 55, 190);
-            // ছায়া (3D ইফেক্টের জন্য)
             ctx.fillStyle = '#c68642';
             ctx.fillRect(42, 0, 13, 190);
-            // হাতের বর্ডার
             ctx.strokeStyle = '#5c3a21';
             ctx.lineWidth = 2;
             ctx.strokeRect(0, 0, 55, 190);
 
-            // জামার হাতা (নীল শার্ট)
             ctx.fillStyle = '#0288d1';
             ctx.fillRect(-3, 115, 61, 80);
             ctx.strokeRect(-3, 115, 61, 80);
 
-            // হাতে ধরা ব্লকের ছোট প্রিভিউ
             const heldCol = colors[selectedBlock];
             ctx.fillStyle = heldCol.top;
             ctx.fillRect(-18, -18, 32, 32);
@@ -360,11 +388,15 @@
             ctx.restore();
         }
 
-        function loop() {
+        // স্মুথ ফ্রেম টাইমিং (Delta Time) সহ গেম লুপ
+        let lastTime = performance.now();
+        function loop(now) {
             requestAnimationFrame(loop);
+            const dt = Math.min((now - lastTime) / 16.67, 2.0); // ৬০ FPS এর সাথে সামঞ্জস্যপূর্ণ
+            lastTime = now;
 
             if (started) {
-                const speed = 0.11;
+                const speed = 0.11 * dt;
                 const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
                 const rx = Math.cos(player.yaw), rz = Math.sin(player.yaw);
 
@@ -380,27 +412,30 @@
                     const stepZ = (mz / len) * speed;
                     if (!checkCollision(player.x + stepX, player.y, player.z)) player.x += stepX;
                     if (!checkCollision(player.x, player.y, player.z + stepZ)) player.z += stepZ;
-                    walkBob += 0.18; // হাঁটার সময় হাত দুলবে
+                    walkBob += 0.16 * dt;
                 }
 
-                if (handSwing > 0) handSwing = Math.max(0, handSwing - 0.08);
+                if (handSwing > 0) handSwing = Math.max(0, handSwing - 0.08 * dt);
 
-                // পানিতে থাকলে ধীরে নামবে, মাটিতে গ্র্যাভিটি কাজ করবে
                 const inWater = getBlock(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z))?.t === 5;
                 if (inWater) {
                     player.vy = keys[' '] ? 0.12 : -0.03;
-                    player.y += player.vy;
+                    player.y += player.vy * dt;
                 } else {
-                    player.vy -= 0.014;
-                    if (checkCollision(player.x, player.y + player.vy, player.z)) {
-                        if (player.vy < 0) {
-                            player.grounded = true;
-                            player.y = Math.floor(player.y + player.vy) + 1;
+                    // মাটিতে স্থির থাকলে গ্র্যাভিটি বাউন্স বন্ধ রাখা
+                    if (!player.grounded || !checkCollision(player.x, player.y - 0.05, player.z)) {
+                        player.vy -= 0.014 * dt;
+                        const nextY = player.y + player.vy * dt;
+                        if (checkCollision(player.x, nextY, player.z)) {
+                            if (player.vy < 0) {
+                                player.grounded = true;
+                                player.y = Math.floor(nextY) + 1;
+                            }
+                            player.vy = 0;
+                        } else {
+                            player.y = nextY;
+                            player.grounded = false;
                         }
-                        player.vy = 0;
-                    } else {
-                        player.y += player.vy;
-                        player.grounded = false;
                     }
                     if (keys[' '] && player.grounded) {
                         player.vy = 0.25;
@@ -408,7 +443,7 @@
                     }
                 }
 
-                if (player.y < -15) { player.x = 6.5; player.y = 4; player.z = 5.5; player.vy = 0; }
+                if (player.y < -15) { player.x = 8.5; player.y = 4; player.z = 5.5; player.vy = 0; }
             }
 
             ctx.fillStyle = '#87ceeb';
@@ -416,14 +451,25 @@
 
             const target = getTarget();
             const list = [];
-            blocks.forEach(b => {
-                const d = Math.hypot(b.x + 0.5 - player.x, b.y + 0.5 - (player.y + 1.5), b.z + 0.5 - player.z);
-                if (d < 19) list.push({ ...b, d });
-            });
+            const viewDist = 18;
+            const px = Math.floor(player.x), pz = Math.floor(player.z);
+
+            for (let x = px - viewDist; x <= px + viewDist; x++) {
+                for (let z = pz - viewDist; z <= pz + viewDist; z++) {
+                    for (let y = -4; y <= 14; y++) {
+                        const b = getBlock(x, y, z);
+                        if (b) {
+                            const d = Math.hypot(b.x + 0.5 - player.x, b.y + 0.5 - (player.y + 1.5), b.z + 0.5 - player.z);
+                            if (d < viewDist) list.push({ ...b, d });
+                        }
+                    }
+                }
+            }
             list.sort((a, b) => b.d - a.d);
 
             list.forEach(b => {
                 const c = colors[b.t];
+
                 const isWater = (b.t === 5);
                 const isT = target && target.hit.x === b.x && target.hit.y === b.y && target.hit.z === b.z;
                 const topY = isWater ? b.y + 0.85 : b.y + 1; // পানির স্তর সামান্য নিচু
