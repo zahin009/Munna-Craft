@@ -85,7 +85,7 @@
     </div>
 
     <canvas id="gameCanvas"></canvas>
-    <script>
+        <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         let width, height;
@@ -97,7 +97,7 @@
         window.addEventListener('resize', resize);
         resize();
 
-        // ব্লক ডেটা ও রঙ (০-৪ প্লেয়ারের জন্য, ৫-৭ প্রাকৃতিক উপাদানের জন্য)
+        // ব্লক ডেটা ও রঙ
         const blocks = new Map();
         const colors = [
             { top: '#5dbb63', side: '#439647', dark: '#327335' }, // 0: ঘাস
@@ -118,13 +118,14 @@
 
         // গাছ তৈরির ফাংশন
         function buildTree(tx, ty, tz) {
-            for (let h = 1; h <= 4; h++) setBlock(tx, ty + h, tz, 3); // কাঠের গুঁড়ি
+            const height = 4 + (Math.abs(tx + tz) % 2);
+            for (let h = 1; h <= height; h++) setBlock(tx, ty + h, tz, 3);
             for (let lx = -2; lx <= 2; lx++) {
                 for (let lz = -2; lz <= 2; lz++) {
-                    for (let ly = 3; ly <= 5; ly++) {
-                        if (Math.abs(lx) + Math.abs(lz) + Math.abs(ly - 4) <= 3) {
+                    for (let ly = height - 1; ly <= height + 1; ly++) {
+                        if (Math.abs(lx) + Math.abs(lz) + Math.abs(ly - height) <= 3) {
                             if (!hasBlock(tx + lx, ty + ly, tz + lz)) {
-                                setBlock(tx + lx, ty + ly, tz + lz, 6); // পাতা
+                                setBlock(tx + lx, ty + ly, tz + lz, 6);
                             }
                         }
                     }
@@ -132,31 +133,38 @@
             }
         }
 
-        // বড় ম্যাপ, নদী ও গাছ তৈরি (45x45 এলাকা)
-        const mapRadius = 22;
+        // বিশাল ম্যাপ তৈরি (120x120 এলাকা: -60 থেকে +60 পর্যন্ত)
+        const mapRadius = 60;
         for (let x = -mapRadius; x <= mapRadius; x++) {
             for (let z = -mapRadius; z <= mapRadius; z++) {
-                // আঁকাবাঁকা নদীর পথ
-                const riverCenter = Math.sin(z * 0.15) * 4;
+                // দীর্ঘ আঁকাবাঁকা নদী
+                const riverCenter = Math.sin(z * 0.1) * 10 + Math.cos(z * 0.05) * 5;
                 const distToRiver = Math.abs(x - riverCenter);
 
-                if (distToRiver < 2.8) {
-                    // নদী (পানি ও নিচে বালু)
+                if (distToRiver < 3.5) {
+                    // গভীর নদী (পানি ও নিচে বালু)
                     setBlock(x, -1, z, 5);
                     setBlock(x, -2, z, 7);
-                } else if (distToRiver < 4.2) {
-                    // নদীর তীর (বালু)
+                } else if (distToRiver < 5.5) {
+                    // প্রশস্ত বালুর তীর
                     setBlock(x, -1, z, 7);
                     setBlock(x, -2, z, 1);
                 } else {
-                    // উঁচু-নিচু সবুজ জমি
-                    const y = Math.floor(Math.sin(x * 0.2) * Math.cos(z * 0.2) * 1.6);
+                    // পাহাড় ও সমতল ভূমি
+                    const hill = Math.sin(x * 0.12) * Math.cos(z * 0.12) * 2.8;
+                    const y = Math.floor(hill);
                     setBlock(x, y, z, 0);
                     setBlock(x, y - 1, z, 1);
 
-                    // নির্দিষ্ট দূরত্বে প্রাকৃতিক গাছ বসানো
-                    if (Math.abs(x) < mapRadius - 3 && Math.abs(z) < mapRadius - 3) {
-                        if ((x * 7 + z * 13) % 29 === 0 && distToRiver > 6) {
+                    // উঁচু পাহাড়ের নিচে পাথরের স্তর
+                    if (y > 1) {
+                        setBlock(x, y - 2, z, 2);
+                    }
+
+                    // বিস্তীর্ণ বনাঞ্চল (শত শত গাছ)
+                    if (Math.abs(x) < mapRadius - 4 && Math.abs(z) < mapRadius - 4) {
+                        const hash = Math.abs((x * 37 + z * 17) ^ (x * 13));
+                        if (hash % 47 === 0 && distToRiver > 7) {
                             buildTree(x, y, z);
                         }
                     }
@@ -165,7 +173,7 @@
         }
 
         // প্লেয়ার স্টেট
-        const player = { x: 6.5, y: 3, z: 5.5, yaw: -0.5, pitch: 0.2, vy: 0, grounded: false };
+        const player = { x: 8.5, y: 4, z: 5.5, yaw: -0.5, pitch: 0.2, vy: 0, grounded: false };
         let started = false;
         let handSwing = 0;
         let walkBob = 0;
@@ -227,6 +235,7 @@
         bindBtn('btn-up', 'w'); bindBtn('btn-down', 's');
         bindBtn('btn-left', 'a'); bindBtn('btn-right', 'd');
         bindBtn('btn-jump', ' ');
+
         function getTarget() {
             const cosP = Math.cos(player.pitch);
             const dx = Math.sin(player.yaw) * cosP;
